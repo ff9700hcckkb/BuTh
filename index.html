@@ -575,9 +575,32 @@
     .dialogue-row { grid-template-columns: 60px 1fr; }
     .num-table { font-size: 0.82rem; }
   }
+
+  /* Login gate: client-side convenience, not server-side access control */
+  body.locked > :not(#login-gate) { display: none !important; }
+  #login-gate { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; padding: 20px; background: #f7f4ef; }
+  #login-gate[hidden] { display: none !important; }
+  .login-card { width: min(100%, 390px); padding: 34px 28px; background: white; border: 1px solid #e2ddd4; border-radius: 16px; box-shadow: 0 12px 40px #2a25201a; }
+  .login-card h1 { font-family: 'Noto Serif TC', serif; font-size: 1.5rem; margin-bottom: 8px; }
+  .login-card p { color: #7a7068; margin-bottom: 24px; font-size: .9rem; }
+  .login-card label { display: block; margin-bottom: 7px; font-weight: 600; }
+  .login-card input { width: 100%; border: 1px solid #c9c1b6; border-radius: 8px; padding: 12px; font: inherit; }
+  .login-card button { width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 8px; background: #c4622d; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+  .login-card button:hover { background: #a84f21; }
+  .login-error { min-height: 24px; color: #b42318 !important; margin: 8px 0 0 !important; }
 </style>
 </head>
-<body>
+<body class="locked">
+  <div id="login-gate">
+    <form class="login-card" id="login-form">
+      <h1>商務泰語 · 登入</h1>
+      <p>請輸入網站密碼以繼續瀏覽學習內容。</p>
+      <label for="site-password">網站密碼</label>
+      <input id="site-password" type="password" autocomplete="current-password" required autofocus>
+      <button type="submit">登入網站</button>
+      <p id="login-error" class="login-error" role="alert" aria-live="polite"></p>
+    </form>
+  </div>
 
 <!-- TTS status bar -->
 <div id="tts-bar">
@@ -804,6 +827,26 @@
 </div>
 
 <script>
+  // Note: a static HTML page cannot keep a password secret from visitors.
+  (function () {
+    const gate = document.getElementById('login-gate');
+    const form = document.getElementById('login-form');
+    const field = document.getElementById('site-password');
+    const error = document.getElementById('login-error');
+    const expected = '0918465721aA@';
+    function unlock() {
+      document.body.classList.remove('locked');
+      gate.hidden = true;
+      try { sessionStorage.setItem('thai-study-unlocked', 'yes'); } catch (_) {}
+    }
+    try { if (sessionStorage.getItem('thai-study-unlocked') === 'yes') unlock(); } catch (_) {}
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (field.value === expected) { unlock(); field.value = ''; error.textContent = ''; }
+      else { error.textContent = '密碼錯誤，請重新輸入。'; field.value = ''; field.focus(); }
+    });
+  })();
+
 // ── DATA ──────────────────────────────────────────
 const data = {
 
